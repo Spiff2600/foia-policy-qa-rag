@@ -8,3 +8,5 @@ faiss-cpu>=1.8.0.post1
 numpy>=1.26.0
 pypdf>=4.2.0
 markdown>=3.6
+azure-search-documents>=11.6.0
+azure-identity>=1.17.0
