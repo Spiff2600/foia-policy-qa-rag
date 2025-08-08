@@ -37,3 +37,10 @@ curl -X POST http://127.0.0.1:8000/ask -H "Content-Type: application/json" -d '{
 ## Notes
 - Sample data is non-sensitive placeholder text. Replace with sanitized corpora in secure environments.
 - For production: private networking, key vault, RBAC/PIM, logging to Sentinel, and an ATO track.
+## Deployment (GCC / GCCH / IL5 / IL6)
+- **Private networking:** disable public network; use Private Endpoints/VNet.
+- **Secrets:** store keys in **Key Vault**; rotate; prefer **Managed Identity**.
+- **Identity & RBAC:** **Entra ID + PIM** (JIT, approval, justification).
+- **Data protection:** classify inputs/outputs; DLP + content filters; per-tenant isolation.
+- **Logging:** app + retrieval logs to **Azure Monitor/Sentinel** (trace prompt/response metadata, tool calls, failures).
+- **ATO track:** update SSP (data flows, boundary controls, model usage, IR); attach eval metrics/tests.
