@@ -1,5 +1,7 @@
 # Lightweight Evaluation Plan (RAG/Assistant)
 
+This is a plan to adapt. What exists today is `evaluate.py`, which checks search on 10 questions.
+
 **Objectives**
 - Verify that grounded answers cite correct passages.
 - Track retrieval quality and answer helpfulness.

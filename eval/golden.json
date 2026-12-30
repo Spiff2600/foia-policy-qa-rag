@@ -1,0 +1,12 @@
+[
+  {"question": "What is the FOIA response timeline?", "source": "foia-time-limits.md", "section": "Response time limit"},
+  {"question": "Do weekends count toward the deadline?", "source": "foia-time-limits.md", "section": "Response time limit"},
+  {"question": "Can an agency get more time in unusual circumstances?", "source": "foia-time-limits.md", "section": "Extension for unusual circumstances"},
+  {"question": "How fast must an agency rule on a request to expedite?", "source": "foia-time-limits.md", "section": "Expedited processing"},
+  {"question": "How long do I have to appeal a denial?", "source": "foia-time-limits.md", "section": "Appeals"},
+  {"question": "Which exemption covers trade secrets?", "source": "foia-exemptions.md", "section": "The nine exemptions"},
+  {"question": "Does the agency have to show disclosure would cause harm?", "source": "foia-exemptions.md", "section": "Foreseeable harm"},
+  {"question": "Why was my record released with redactions?", "source": "foia-exemptions.md", "section": "Partial release and redaction"},
+  {"question": "Who approves redactions before release?", "source": "example-agency-policy.md", "section": "Review and approval"},
+  {"question": "Does the search contact record the search terms?", "source": "example-agency-policy.md", "section": "Search"}
+]

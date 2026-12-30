@@ -1,15 +1,10 @@
 # Contributing
 
-Thanks for your interest in improving **FOIA / Policy Q&A — RAG Starter**!
+Thanks for your interest in improving this project.
 
-## Getting Started
-1. Fork the repo and create a feature branch.
-2. Set up a virtual environment and install requirements.
-3. Run `flake8` and `black --check .` before opening a PR.
+1. Fork the repo and create a branch.
+2. Install the tools: `pip install -r requirements-dev.txt`
+3. Before you open a pull request, run `pytest`, `black --check .` and `flake8`.
 
-## Pull Requests
-- Keep PRs small and focused.
-- Include a short description, reproducible steps, and test notes.
-
-## Code of Conduct
-Be respectful. No sensitive or proprietary data in issues, PRs, or examples.
+Keep pull requests small, and say how you tested the change. Never put sensitive
+or proprietary data in issues, pull requests, or examples.
