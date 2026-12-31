@@ -3,6 +3,9 @@
 python ingest.py                       # keyword index, no API key
 python ingest.py --backend faiss       # also creates embeddings
 python ingest.py --data path/to/docs
+
+Each document needs an access label in ``access.json`` in the data folder: the
+list of groups that may read it. A document with no label is not indexed.
 """
 
 from __future__ import annotations
@@ -15,7 +18,13 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from access import normalize_groups
+from guard import injection_flags
+
 ROOT = Path(__file__).resolve().parent
+ACCESS_FILE = "access.json"
+INDEX_FORMAT = 2  # 2 added passage ids and access labels
+SUPPORTED = {".md", ".txt", ".pdf"}
 
 
 def chunk_text(text: str, chunk_size: int = 1200, overlap: int = 120) -> list[str]:
@@ -52,37 +61,104 @@ def read_pdf(path: Path) -> str:
     return "\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
 
 
-def load_passages(data_dir: Path) -> list[dict]:
-    """Read every .md, .txt and .pdf file under ``data_dir``."""
-    passages = []
+def load_labels(data_dir: Path) -> dict[str, list[str]]:
+    """Read ``access.json``: which groups may read each document.
+
+    The labels live beside the documents, not inside them, so the text of a
+    document cannot set its own label. A missing file means no labels. A label
+    that is not a non-empty list of valid group names stops the build.
+    """
+    path = data_dir / ACCESS_FILE
+    if not path.exists():
+        return {}
+    try:
+        documents = json.loads(path.read_text(encoding="utf-8"))["documents"]
+        if not isinstance(documents, dict):
+            raise TypeError
+    except (ValueError, KeyError, TypeError):
+        raise SystemExit(
+            f'{path}: expected {{"documents": {{"file name": ["group", ...]}}}}'
+        ) from None
+    labels = {}
+    for source, label in documents.items():
+        try:
+            if not isinstance(label, list) or not label:
+                raise ValueError("the label must be a non-empty list of group names")
+            labels[source] = sorted(normalize_groups(label))
+        except ValueError as exc:
+            raise SystemExit(f"{ACCESS_FILE}: bad label for {source}: {exc}") from None
+    return labels
+
+
+def load_passages(
+    data_dir: Path, labels: dict[str, list[str]]
+) -> tuple[list[dict], list[str]]:
+    """Read every labeled .md, .txt and .pdf file under ``data_dir``.
+
+    Returns the passages and the names of the files skipped for having no label.
+    Skipped files are not opened.
+    """
+    passages, unlabeled = [], []
     for path in sorted(p for p in data_dir.rglob("*") if p.is_file()):
         suffix = path.suffix.lower()
+        if suffix not in SUPPORTED:
+            continue
+        source = path.relative_to(data_dir).as_posix()
+        if source not in labels:
+            unlabeled.append(source)
+            continue
         if suffix == ".md":
             sections = split_sections(path.read_text(encoding="utf-8"))
         elif suffix == ".txt":
             sections = [("", path.read_text(encoding="utf-8").strip())]
-        elif suffix == ".pdf":
+        else:
             sections = [("", read_pdf(path).strip())]
             if not sections[0][1]:
                 print(f"Skipped {path.name}: no text found (a scan needs OCR first).")
-        else:
-            continue
-        source = path.relative_to(data_dir).as_posix()
+        number = 0
         for title, body in sections:
             for chunk in chunk_text(body):
-                passages.append({"text": chunk, "source": source, "section": title})
-    return passages
+                # The number restarts in each document. One running number for
+                # the whole corpus would show gaps to a caller who can read only
+                # some documents.
+                number += 1
+                passages.append(
+                    {
+                        "passage_id": f"{source}#{number}",
+                        "text": chunk,
+                        "source": source,
+                        "section": title,
+                        "groups": labels[source],
+                    }
+                )
+    return passages, unlabeled
 
 
 def build_index(data_dir: Path, index_dir: Path, backend: str) -> int:
     if not data_dir.is_dir():
         raise SystemExit(f"Folder not found: {data_dir}")
-    passages = load_passages(data_dir)
+    labels = load_labels(data_dir)
+    passages, unlabeled = load_passages(data_dir, labels)
+    for source in unlabeled:
+        print(f"Skipped {source}: no access label in {ACCESS_FILE}.")
+    if not passages and unlabeled:
+        raise SystemExit(
+            f"Nothing was indexed: no document in {data_dir} has an access label. "
+            f"Add {ACCESS_FILE} to that folder (see the README) and run this again."
+        )
     if not passages:
         raise SystemExit(f"No .md, .txt or .pdf text found in {data_dir}")
+    for passage in passages:
+        flags = injection_flags(passage["text"])
+        if flags:
+            print(
+                f"Flagged {passage['passage_id']}: reads like instructions to a "
+                f"model ({', '.join(flags)}). It stays searchable and is never "
+                "sent to a model."
+            )
 
     index_dir.mkdir(parents=True, exist_ok=True)
-    meta: dict = {"embedding_model": None, "docs": passages}
+    meta: dict = {"format": INDEX_FORMAT, "embedding_model": None, "docs": passages}
     faiss_path = index_dir / "faiss.index"
 
     if backend == "faiss":

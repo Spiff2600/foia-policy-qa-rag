@@ -23,3 +23,6 @@ Thumbs.db
 
 # Built by ingest.py
 index/
+
+# Written by the API (see audit.py)
+logs/

@@ -1,0 +1,13 @@
+{
+  "note": "Made-up labels for made-up documents. Each file lists the groups that may read it. A file that is not listed here is not indexed.",
+  "documents": {
+    "foia-time-limits.md": ["public"],
+    "foia-exemptions.md": ["public"],
+    "example-agency-requester-guide.md": ["public"],
+    "example-agency-policy.md": ["staff"],
+    "example-agency-foia-desk-guide.md": ["foia-office"],
+    "example-agency-incoming-letter.md": ["foia-office"],
+    "example-agency-litigation-guidance.md": ["legal"],
+    "example-agency-personnel-file-requests.md": ["hr", "legal"]
+  }
+}
